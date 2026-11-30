@@ -1078,3 +1078,20 @@ body {
     justify-content: center;
   }
 }
+
+.sidebar-menu-group .sidebar-submenu {
+  margin-top: 10px; /* Increase upper gap */
+}
+
+.sidebar-menu-group .sidebar-submenu {
+  padding-left: 15px;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px; /* Gap between child menus */
+}
+
+.sidebar-menu-group .sidebar-submenu .nav-link {
+  padding-left: 15px;
+  font-size: 14px;
+}

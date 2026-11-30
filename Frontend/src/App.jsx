@@ -33,6 +33,11 @@ import AttendanceMonthlySummary from './pages/attendance/AttendanceMonthlySummar
 import AttendanceDailySummary from './pages/attendance/AttendanceDailySummary';
 import DailyAttendanceDetails from './pages/attendance/DailyAttendanceDetails';
 import AttendanceReport from './pages/attendance/AttendanceReport';
+import SanitaryInspectorList from './pages/bulkAttendance/SanitaryInsepctorList';
+import SupervisorList from './pages/bulkAttendance/SupervisorList';
+import EmployeeList from './pages/bulkAttendance/EmployeeList';
+import EmployeeShiftMapping from './pages/shiftMapping/EmployeeShiftMapping';
+import EmployeeTransfer from './pages/employeeTransfer/EmployeeTransfer';
 function App() {
   return (
     <AuthProvider>
@@ -93,6 +98,51 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <AttendanceReport />
+                  </ProtectedRoute>
+                }
+              />
+
+               <Route 
+                path='/bulk-attendance/sanitary-inspector'
+                element={
+                  <ProtectedRoute>
+                    <SanitaryInspectorList />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route 
+                path='/bulk-attendance/supervisor'
+                element={
+                  <ProtectedRoute>
+                    <SupervisorList />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route 
+                path='/bulk-attendance/employee'
+                element={
+                  <ProtectedRoute>
+                    <EmployeeList />
+                  </ProtectedRoute>
+                }
+              />
+
+               <Route 
+                path='/employee-shift-mapping'
+                element={
+                  <ProtectedRoute>
+                    <EmployeeShiftMapping />
+                  </ProtectedRoute>
+                }
+              />
+
+               <Route 
+                path='/employee-transfer'
+                element={
+                  <ProtectedRoute>
+                    <EmployeeTransfer />
                   </ProtectedRoute>
                 }
               />
