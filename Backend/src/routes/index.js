@@ -10,5 +10,7 @@ router.get('/ready', (req, res) => {
 });
 
 router.use('/attendance',require('../modules/attendance/attendance.routes'));
+router.use('/bulk-attendance',require('../modules/bulk-attendance/bulk-attendance.routes'));
+
 
 module.exports = router;

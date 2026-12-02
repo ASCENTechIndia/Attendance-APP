@@ -17,9 +17,9 @@ import { useAuth } from "../../context/AuthContext";
  * Update the field mappings below according to your API response.
  */
 const API_ENDPOINTS = {
-  supervisorList: "/supervisor/list",
+  supervisorList: "/bulk-attendance/bulkAttendanceSUPList-web",
   prabhagList: "/prabhag/list",
-  sanitaryInspectorList: "/sanitary-inspector/list",
+  sanitaryInspectorList: "/bulk-attendance/bulkAttendanceSIList-dropdown",
   addSupervisor: "/supervisor/add",
   updateSupervisor: "/supervisor/update",
 };
@@ -36,36 +36,6 @@ const getArrayFromResponse = (response) => {
 // Adjust these mappings to match your backend fields.
 const getSupervisorId = (item) =>
   item?.id ?? item?.supervisorId ?? item?.NUM_SUPERVISOR_ID;
-
-const getSupervisorName = (item) =>
-  item?.supervisorName ??
-  item?.name ??
-  item?.VAR_SUPERVISOR_NAME ??
-  "-";
-
-const getSupervisorPrabhag = (item) =>
-  item?.prabhagName ??
-  item?.wardName ??
-  item?.VAR_PRABHAG_NAME ??
-  item?.prabhag?.name ??
-  "-";
-
-const getSanitaryInspectorId = (item) =>
-  item?.id ?? item?.inspectorId ?? item?.sanitaryInspectorId ?? item?.NUM_SANITARY_INSPECTOR_ID;
-
-const getSanitaryInspectorName = (item) =>
-  item?.sanitaryInspectorName ??
-  item?.inspectorName ??
-  item?.name ??
-  item?.VAR_SANITARY_INSPECTOR_NAME ??
-  "-";
-
-const getSupervisorSanitaryInspector = (item) =>
-  item?.sanitaryInspectorName ??
-  item?.inspectorName ??
-  item?.sanitaryInspector?.name ??
-  item?.VAR_SANITARY_INSPECTOR_NAME ??
-  "-";
 
 const getPrabhagId = (item) =>
   item?.id ?? item?.prabhagId ?? item?.NUM_PRABHAG_ID;
@@ -96,17 +66,18 @@ const SupervisorList = () => {
   const [modalMessage, setModalMessage] = useState("");
 
   const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm({
-    defaultValues: {
-      supervisorName: "",
-      prabhagId: "",
-      sanitaryInspectorId: "",
-    },
-  });
+  register,
+  handleSubmit,
+  reset,
+  formState: { errors },
+} = useForm({
+  defaultValues: {
+    supervisorName: "",
+    mobileNo: "",
+    prabhagId: "",
+    sanitaryInspectorId: "",
+  },
+});
 
   const showResponse = (type, title, message) => {
     setModalType(type);
@@ -115,33 +86,25 @@ const SupervisorList = () => {
     setIsModalOpen(true);
   };
 
-  const fetchSupervisors = async () => {
-    try {
-      setError("");
+ const fetchSupervisors = async () => {
+  try {
+    setError("");
 
-      const params = new URLSearchParams();
-      if (user?.userId) params.append("userId", user.userId);
-      if (import.meta.env.VITE_ULBID) {
-        params.append("ulbId", import.meta.env.VITE_ULBID);
-      }
+    const response = await apiClient.get(API_ENDPOINTS.supervisorList);
 
-      const url = params.toString()
-        ? `${API_ENDPOINTS.supervisorList}?${params.toString()}`
-        : API_ENDPOINTS.supervisorList;
-
-      const response = await apiClient.get(url);
-
-      if (response?.success === false) {
-        throw new Error(response?.message || "Failed to fetch supervisors");
-      }
-
-      setSupervisors(getArrayFromResponse(response));
-    } catch (err) {
-      console.error("Error fetching supervisors:", err);
-      setSupervisors([]);
-      setError(err?.message || "Failed to fetch supervisor list");
+    if (response?.success === false) {
+      throw new Error(response?.message || "Failed to fetch supervisors");
     }
-  };
+
+    setSupervisors(getArrayFromResponse(response));
+  } catch (err) {
+    console.error("Error fetching supervisors:", err);
+    setSupervisors([]);
+    setError(err?.message || "Failed to fetch supervisor list");
+  }
+};
+
+
 
   const fetchPrabhags = async () => {
     try {
@@ -174,34 +137,30 @@ const SupervisorList = () => {
   };
 
   const fetchSanitaryInspectors = async () => {
-    try {
-      const params = new URLSearchParams();
-      if (user?.userId) params.append("userId", user.userId);
-      if (import.meta.env.VITE_ULBID) {
-        params.append("ulbId", import.meta.env.VITE_ULBID);
-      }
+  try {
+    const response = await apiClient.get(
+      API_ENDPOINTS.sanitaryInspectorList
+    );
 
-      const url = params.toString()
-        ? `${API_ENDPOINTS.sanitaryInspectorList}?${params.toString()}`
-        : API_ENDPOINTS.sanitaryInspectorList;
-
-      const response = await apiClient.get(url);
-
-      if (response?.success === false) {
-        throw new Error(response?.message || "Failed to fetch sanitary inspector list");
-      }
-
-      setSanitaryInspectors(getArrayFromResponse(response));
-    } catch (err) {
-      console.error("Error fetching sanitary inspectors:", err);
-      setSanitaryInspectors([]);
-      showResponse(
-        "error",
-        "Error",
-        err?.message || "Failed to fetch sanitary inspector dropdown data"
+    if (response?.success === false) {
+      throw new Error(
+        response?.message || "Failed to fetch supervisor list"
       );
     }
-  };
+
+    setSanitaryInspectors(getArrayFromResponse(response));
+  } catch (err) {
+    console.error("Error fetching supervisors:", err);
+
+    setSanitaryInspectors([]);
+
+    showResponse(
+      "error",
+      "Error",
+      err?.message || "Failed to fetch supervisor dropdown data"
+    );
+  }
+};
 
   const fetchScreenData = async () => {
     try {
@@ -214,42 +173,42 @@ const SupervisorList = () => {
 
   useEffect(() => {
     fetchScreenData();
-    // Initial screen load
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleOpenAddModal = () => {
-    setEditingSupervisor(null);
-    reset({
-      supervisorName: "",
-      prabhagId: "",
-      sanitaryInspectorId: "",
-    });
-    setShowFormModal(true);
-  };
+const handleOpenAddModal = () => {
+  setEditingSupervisor(null);
 
-  const handleOpenEditModal = (supervisor) => {
-    setEditingSupervisor(supervisor);
-    reset({
-      supervisorName: getSupervisorName(supervisor) === "-"
-        ? ""
-        : getSupervisorName(supervisor),
-      prabhagId: String(
-        supervisor?.prabhagId ??
-        supervisor?.NUM_PRABHAG_ID ??
-        supervisor?.prabhag?.id ??
-        ""
-      ),
-      sanitaryInspectorId: String(
-        supervisor?.sanitaryInspectorId ??
-        supervisor?.inspectorId ??
-        supervisor?.NUM_SANITARY_INSPECTOR_ID ??
-        supervisor?.sanitaryInspector?.id ??
-        ""
-      ),
-    });
-    setShowFormModal(true);
-  };
+  reset({
+    supervisorName: "",
+    mobileNo: "",
+    prabhagId: "",
+    sanitaryInspectorId: "",
+  });
+
+  setShowFormModal(true);
+};
+
+const handleOpenEditModal = (supervisor) => {
+  setEditingSupervisor(supervisor);
+
+  reset({
+    supervisorName: supervisor.VAR_CTPTSUPERVISOR_NAME || "",
+
+    mobileNo: String(
+      supervisor.NUM_CTPTSUPERVISOR_MOBNO ?? ""
+    ),
+
+    prabhagId: String(
+      supervisor.NUM_CTPTSUPERVISOR_WARDID ?? ""
+    ),
+
+    sanitaryInspectorId: String(
+      supervisor.NUM_CTPTSANITINSPCTOR_IID ?? ""
+    ),
+  });
+
+  setShowFormModal(true);
+};
 
   const handleCloseFormModal = () => {
     setShowFormModal(false);
@@ -354,58 +313,73 @@ const SupervisorList = () => {
         {/* TABLE */}
         <div className="table-responsive">
           <table className="table align-middle mb-0">
-            <thead>
+           <thead>
               <tr>
-                <th style={{ width: "100px" }}>Sr. No.</th>
+                <th style={{ width: "80px" }}>Sr. No.</th>
                 <th>Supervisor Name</th>
                 <th>Sanitary Inspector</th>
                 <th>Prabhag</th>
+                <th>Mobile Number</th>
                 <th style={{ width: "140px" }}>Action</th>
               </tr>
             </thead>
 
             <tbody>
-              {supervisors.length > 0 ? (
-                supervisors.map((supervisor, index) => (
-                  <tr key={getSupervisorId(supervisor) || index}>
-                    <td>
-                      <strong>{index + 1}</strong>
-                    </td>
-                    <td>
-                      <div className="fw-semibold">
-                        {getSupervisorName(supervisor)}
-                      </div>
-                    </td>
-                    <td>{getSupervisorSanitaryInspector(supervisor)}</td>
-                    <td>{getSupervisorPrabhag(supervisor)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-primary"
-                        onClick={() => handleOpenEditModal(supervisor)}
-                      >
-                        <i className="bi bi-pencil-square me-1"></i>
-                        Edit
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="5" className="text-center text-muted py-5">
-                    <div>
-                      <i
-                        className="bi bi-inbox"
-                        style={{ fontSize: "2rem" }}
-                      ></i>
-                      <div className="mt-2">
-                        No supervisor records found
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
+  {supervisors.length > 0 ? (
+    supervisors.map((supervisor, index) => (
+      <tr
+        key={supervisor.NUM_CTPTSUPERVISOR_ID || index}
+      >
+        <td>
+          <strong>{index + 1}</strong>
+        </td>
+
+        <td>
+          <div className="fw-semibold">
+            {supervisor.VAR_CTPTSUPERVISOR_NAME || "-"}
+          </div>
+        </td>
+
+        <td>
+          {supervisor.VAR_CTPTSANITINSPCTOR_NAME || "-"}
+        </td>
+
+        <td>
+          {supervisor.NUM_CTPTSUPERVISOR_WARDID ?? "-"}
+        </td>
+
+        <td>
+          {supervisor.NUM_CTPTSUPERVISOR_MOBNO ?? "-"}
+        </td>
+
+        <td>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-primary"
+            onClick={() => handleOpenEditModal(supervisor)}
+          >
+            <i className="bi bi-pencil-square me-1"></i>
+            Edit
+          </button>
+        </td>
+      </tr>
+    ))
+  ) : (
+    <tr>
+      <td colSpan="6" className="text-center text-muted py-5">
+        <div>
+          <i
+            className="bi bi-inbox"
+            style={{ fontSize: "2rem" }}
+          ></i>
+          <div className="mt-2">
+            No supervisor records found
+          </div>
+        </div>
+      </td>
+    </tr>
+  )}
+</tbody>
           </table>
         </div>
       </div>
@@ -475,39 +449,73 @@ const SupervisorList = () => {
 
                     {/* SANITARY INSPECTOR DROPDOWN */}
                     <div className="col-12">
-                      <label className="form-label">
-                        Sanitary Inspector
-                        <span className="text-danger ms-1">*</span>
-                      </label>
-                      <select
-                        className={`form-select ${
-                          errors.sanitaryInspectorId ? "is-invalid" : ""
-                        }`}
-                        {...register("sanitaryInspectorId", {
-                          required: "Please select Sanitary Inspector",
-                        })}
-                      >
-                        <option value="">-- Select Sanitary Inspector --</option>
-                        {sanitaryInspectors.map((inspector, index) => (
-                          <option
-                            key={getSanitaryInspectorId(inspector) || index}
-                            value={getSanitaryInspectorId(inspector) ?? ""}
-                          >
-                            {getSanitaryInspectorName(inspector)}
-                          </option>
-                        ))}
-                      </select>
-                      {errors.sanitaryInspectorId && (
-                        <div className="invalid-feedback">
-                          {errors.sanitaryInspectorId.message}
-                        </div>
-                      )}
-                      {sanitaryInspectors.length === 0 && (
-                        <small className="text-muted">
-                          No Sanitary Inspector options available. Please check the Sanitary Inspector API.
-                        </small>
-                      )}
-                    </div>
+  <label className="form-label">
+    Supervisor
+    <span className="text-danger ms-1">*</span>
+  </label>
+
+  <select
+    className={`form-select ${
+      errors.sanitaryInspectorId ? "is-invalid" : ""
+    }`}
+    {...register("sanitaryInspectorId", {
+      required: "Please select Supervisor",
+    })}
+  >
+    <option value="">-- Select Supervisor --</option>
+
+    {sanitaryInspectors.map((inspector) => (
+      <option
+        key={inspector.NUM_CTPTSANITINSPCTOR_IID}
+        value={inspector.NUM_CTPTSANITINSPCTOR_IID}
+      >
+        {inspector.VAR_CTPTSANITINSPCTOR_NAME}
+      </option>
+    ))}
+  </select>
+
+  {errors.sanitaryInspectorId && (
+    <div className="invalid-feedback">
+      {errors.sanitaryInspectorId.message}
+    </div>
+  )}
+
+  {sanitaryInspectors.length === 0 && (
+    <small className="text-muted">
+      No Supervisor options available.
+    </small>
+  )}
+</div>
+
+                    {/* MOBILE NUMBER */}
+<div className="col-12">
+  <label className="form-label">
+    Mobile Number
+    <span className="text-danger ms-1">*</span>
+  </label>
+
+  <input
+    type="tel"
+    maxLength={10}
+    className={`form-control ${
+      errors.mobileNo ? "is-invalid" : ""
+    }`}
+    placeholder="Enter 10 digit mobile number"
+    {...register("mobileNo", {
+      required: "Mobile Number is required",
+      pattern: {
+        value: /^[6-9]\d{9}$/,
+        message: "Please enter a valid 10 digit mobile number",
+      },
+    })}
+  />
+
+  {errors.mobileNo && (
+    <div className="invalid-feedback">
+      {errors.mobileNo.message}
+    </div>
+  )}
+</div>
 
                     {/* PRABHAG DROPDOWN */}
                     <div className="col-12">

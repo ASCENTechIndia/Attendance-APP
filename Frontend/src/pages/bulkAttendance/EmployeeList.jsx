@@ -17,8 +17,8 @@ import { useAuth } from "../../context/AuthContext";
  * Update the field mappings below according to your API response.
  */
 const API_ENDPOINTS = {
-  employeeList: "/employee/list",
-  supervisorList: "/supervisor/list",
+  employeeList: "/bulk-attendance/bulkAttendanceEMPList-web",
+  supervisorList: "/bulk-attendance/bulkAttendanceSUPList-dropdown",
   addEmployee: "/employee/add",
   updateEmployee: "/employee/update",
 };
@@ -34,34 +34,14 @@ const getArrayFromResponse = (response) => {
 
 // Adjust these mappings to match your backend fields.
 const getEmployeeId = (item) =>
-  item?.id ?? item?.employeeId ?? item?.NUM_EMPLOYEE_ID;
+  item?.NUM_CTPTEMP_ID;
 
-const getEmployeeName = (item) =>
-  item?.employeeName ??
-  item?.name ??
-  item?.VAR_EMPLOYEE_NAME ??
-  "-";
 
-const getEmployeeAreaName = (item) =>
-  item?.areaName ??
-  item?.area ??
-  item?.VAR_AREA_NAME ??
-  "-";
+const getSupervisorId = (supervisor) =>
+  supervisor?.NUM_CTPTSANITINSPCTOR_IID;
 
-const getEmployeeSupervisor = (item) =>
-  item?.supervisorName ??
-  item?.supervisor?.name ??
-  item?.VAR_SUPERVISOR_NAME ??
-  "-";
-
-const getSupervisorId = (item) =>
-  item?.id ?? item?.supervisorId ?? item?.NUM_SUPERVISOR_ID;
-
-const getSupervisorName = (item) =>
-  item?.supervisorName ??
-  item?.name ??
-  item?.VAR_SUPERVISOR_NAME ??
-  "-";
+const getSupervisorName = (supervisor) =>
+  supervisor?.VAR_CTPTSANITINSPCTOR_NAME || "-";
 
 const EmployeeList = () => {
   const { user } = useAuth();
@@ -100,63 +80,46 @@ const EmployeeList = () => {
     setIsModalOpen(true);
   };
 
-  const fetchEmployees = async () => {
-    try {
-      setError("");
+const fetchEmployees = async () => {
+  try {
+    setError("");
 
-      const params = new URLSearchParams();
-      if (user?.userId) params.append("userId", user.userId);
-      if (import.meta.env.VITE_ULBID) {
-        params.append("ulbId", import.meta.env.VITE_ULBID);
-      }
+    const response = await apiClient.get(API_ENDPOINTS.employeeList);
 
-      const url = params.toString()
-        ? `${API_ENDPOINTS.employeeList}?${params.toString()}`
-        : API_ENDPOINTS.employeeList;
-
-      const response = await apiClient.get(url);
-
-      if (response?.success === false) {
-        throw new Error(response?.message || "Failed to fetch employees");
-      }
-
-      setEmployees(getArrayFromResponse(response));
-    } catch (err) {
-      console.error("Error fetching employees:", err);
-      setEmployees([]);
-      setError(err?.message || "Failed to fetch employee list");
+    if (response?.success === false) {
+      throw new Error(response?.message || "Failed to fetch employees");
     }
-  };
 
-  const fetchSupervisors = async () => {
-    try {
-      const params = new URLSearchParams();
-      if (user?.userId) params.append("userId", user.userId);
-      if (import.meta.env.VITE_ULBID) {
-        params.append("ulbId", import.meta.env.VITE_ULBID);
-      }
+    setEmployees(getArrayFromResponse(response));
+  } catch (err) {
+    console.error("Error fetching employees:", err);
+    setEmployees([]);
+    setError(err?.message || "Failed to fetch employee list");
+  }
+};
 
-      const url = params.toString()
-        ? `${API_ENDPOINTS.supervisorList}?${params.toString()}`
-        : API_ENDPOINTS.supervisorList;
+const fetchSupervisors = async () => {
+  try {
+    const response = await apiClient.get(API_ENDPOINTS.supervisorList);
 
-      const response = await apiClient.get(url);
-
-      if (response?.success === false) {
-        throw new Error(response?.message || "Failed to fetch supervisor list");
-      }
-
-      setSupervisors(getArrayFromResponse(response));
-    } catch (err) {
-      console.error("Error fetching supervisors:", err);
-      setSupervisors([]);
-      showResponse(
-        "error",
-        "Error",
-        err?.message || "Failed to fetch supervisor dropdown data"
+    if (response?.success === false) {
+      throw new Error(
+        response?.message || "Failed to fetch sanitary inspector list"
       );
     }
-  };
+
+    setSupervisors(getArrayFromResponse(response));
+  } catch (err) {
+    console.error("Error fetching sanitary inspectors:", err);
+    setSupervisors([]);
+
+    showResponse(
+      "error",
+      "Error",
+      err?.message || "Failed to fetch sanitary inspector dropdown data"
+    );
+  }
+};
 
   const fetchScreenData = async () => {
     try {
@@ -184,21 +147,20 @@ const EmployeeList = () => {
   };
 
   const handleOpenEditModal = (employee) => {
-    setEditingEmployee(employee);
-    reset({
-      employeeName:
-        getEmployeeName(employee) === "-" ? "" : getEmployeeName(employee),
-      areaName:
-        getEmployeeAreaName(employee) === "-" ? "" : getEmployeeAreaName(employee),
-      supervisorId: String(
-        employee?.supervisorId ??
-        employee?.NUM_SUPERVISOR_ID ??
-        employee?.supervisor?.id ??
-        ""
-      ),
-    });
-    setShowFormModal(true);
-  };
+  setEditingEmployee(employee);
+
+  reset({
+    employeeName: employee.EMP_NAME || "",
+
+    areaName: employee.EMP_AREA || "",
+
+    supervisorId: String(
+      employee.NUM_CTPTSUPERVISOR_ID ?? ""
+    ),
+  });
+
+  setShowFormModal(true);
+};
 
   const handleCloseFormModal = () => {
     setShowFormModal(false);
@@ -304,57 +266,65 @@ const EmployeeList = () => {
         <div className="table-responsive">
           <table className="table align-middle mb-0">
             <thead>
-              <tr>
-                <th style={{ width: "100px" }}>Sr. No.</th>
-                <th>Employee Name</th>
-                <th>Area Name</th>
-                <th>Supervisor</th>
-                <th style={{ width: "140px" }}>Action</th>
-              </tr>
-            </thead>
+            <tr>
+              <th style={{ width: "100px" }}>Sr. No.</th>
+              <th>Employee Name</th>
+              <th>Area Name</th>
+              <th>Supervisor</th>
+              <th style={{ width: "140px" }}>Action</th>
+            </tr>
+          </thead>
 
-            <tbody>
-              {employees.length > 0 ? (
-                employees.map((employee, index) => (
-                  <tr key={getEmployeeId(employee) || index}>
-                    <td>
-                      <strong>{index + 1}</strong>
-                    </td>
-                    <td>
-                      <div className="fw-semibold">
-                        {getEmployeeName(employee)}
-                      </div>
-                    </td>
-                    <td>{getEmployeeAreaName(employee)}</td>
-                    <td>{getEmployeeSupervisor(employee)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-primary"
-                        onClick={() => handleOpenEditModal(employee)}
-                      >
-                        <i className="bi bi-pencil-square me-1"></i>
-                        Edit
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="5" className="text-center text-muted py-5">
-                    <div>
-                      <i
-                        className="bi bi-inbox"
-                        style={{ fontSize: "2rem" }}
-                      ></i>
-                      <div className="mt-2">
-                        No employee records found
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
+           <tbody>
+  {employees.length > 0 ? (
+    employees.map((employee, index) => (
+      <tr key={employee.NUM_CTPTEMP_ID || index}>
+        <td>
+          <strong>{index + 1}</strong>
+        </td>
+
+        <td>
+          <div className="fw-semibold">
+            {employee.EMP_NAME || "-"}
+          </div>
+        </td>
+
+        <td>
+          {employee.EMP_AREA || "-"}
+        </td>
+
+        <td>
+          {employee.VAR_CTPTSUPERVISOR_NAME || "-"}
+        </td>
+
+        <td>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-primary"
+            onClick={() => handleOpenEditModal(employee)}
+          >
+            <i className="bi bi-pencil-square me-1"></i>
+            Edit
+          </button>
+        </td>
+      </tr>
+    ))
+  ) : (
+    <tr>
+      <td colSpan="5" className="text-center text-muted py-5">
+        <div>
+          <i
+            className="bi bi-inbox"
+            style={{ fontSize: "2rem" }}
+          ></i>
+          <div className="mt-2">
+            No employee records found
+          </div>
+        </div>
+      </td>
+    </tr>
+  )}
+</tbody>
           </table>
         </div>
       </div>
@@ -448,40 +418,44 @@ const EmployeeList = () => {
                     </div>
 
                     {/* SUPERVISOR DROPDOWN */}
-                    <div className="col-12">
-                      <label className="form-label">
-                        Supervisor
-                        <span className="text-danger ms-1">*</span>
-                      </label>
-                      <select
-                        className={`form-select ${
-                          errors.supervisorId ? "is-invalid" : ""
-                        }`}
-                        {...register("supervisorId", {
-                          required: "Please select Supervisor",
-                        })}
-                      >
-                        <option value="">-- Select Supervisor --</option>
-                        {supervisors.map((supervisor, index) => (
-                          <option
-                            key={getSupervisorId(supervisor) || index}
-                            value={getSupervisorId(supervisor) ?? ""}
-                          >
-                            {getSupervisorName(supervisor)}
-                          </option>
-                        ))}
-                      </select>
-                      {errors.supervisorId && (
-                        <div className="invalid-feedback">
-                          {errors.supervisorId.message}
-                        </div>
-                      )}
-                      {supervisors.length === 0 && (
-                        <small className="text-muted">
-                          No Supervisor options available. Please check the Supervisor API.
-                        </small>
-                      )}
-                    </div>
+                   <div className="col-12">
+  <label className="form-label">
+    Sanitary Inspector
+    <span className="text-danger ms-1">*</span>
+  </label>
+
+  <select
+    className={`form-select ${
+      errors.supervisorId ? "is-invalid" : ""
+    }`}
+    {...register("supervisorId", {
+      required: "Please select Sanitary Inspector",
+    })}
+  >
+    <option value="">-- Select Sanitary Inspector --</option>
+
+    {supervisors.map((supervisor) => (
+      <option
+        key={supervisor.NUM_CTPTSUPERVISOR_ID}
+        value={supervisor.NUM_CTPTSUPERVISOR_ID}
+      >
+        {supervisor.VAR_CTPTSUPERVISOR_NAME}
+      </option>
+    ))}
+  </select>
+
+  {errors.supervisorId && (
+    <div className="invalid-feedback">
+      {errors.supervisorId.message}
+    </div>
+  )}
+
+  {supervisors.length === 0 && (
+    <small className="text-muted">
+      No Sanitary Inspector options available.
+    </small>
+  )}
+</div>
                   </div>
                 </div>
 

@@ -18,9 +18,9 @@ export default function Sidebar() {
   ].includes(location.pathname),
 
   "Bulk Attendance": [
-    "/bulk-attendance-sanitary-inspector",
-    "/bulk-attendance-supervisor",
-    "/bulk-attendance-employee",
+    "/bulk-attendance/sanitary-inspector",
+    "/bulk-attendance/supervisor",
+    "/bulk-attendance/employee",
   ].includes(location.pathname),
 
   "Shift Mapping": [

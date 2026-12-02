@@ -19,7 +19,7 @@ import { useAuth } from "../../context/AuthContext";
  * according to your API response.
  */
 const API_ENDPOINTS = {
-  inspectorList: "/sanitary-inspector/list",
+  inspectorList: "/bulk-attendance/bulkAttendanceSIList-web",
   prabhagList: "/prabhag/list",
   addInspector: "/sanitary-inspector/add",
   updateInspector: "/sanitary-inspector/update",
@@ -36,13 +36,13 @@ const getArrayFromResponse = (response) => {
 
 // Adjust these mappings to match your backend fields.
 const getInspectorId = (item) =>
-  item?.id ?? item?.inspectorId ?? item?.NUM_SANITARY_INSPECTOR_ID;
+  item?.id ?? item?.inspectorId ?? item?.NUM_CTPTSANITINSPCTOR_IID;
 
 const getInspectorName = (item) =>
   item?.sanitaryInspectorName ??
   item?.inspectorName ??
   item?.name ??
-  item?.VAR_SANITARY_INSPECTOR_NAME ??
+  item?.VAR_CTPTSANITINSPCTOR_NAME  ??
   "-";
 
 const getInspectorPrabhag = (item) =>
@@ -181,20 +181,23 @@ const SanitaryInspectorList = () => {
   };
 
   const handleOpenEditModal = (inspector) => {
-    setEditingInspector(inspector);
-    reset({
-      sanitaryInspectorName: getInspectorName(inspector) === "-"
-        ? ""
-        : getInspectorName(inspector),
-      prabhagId: String(
-        inspector?.prabhagId ??
-        inspector?.NUM_PRABHAG_ID ??
-        inspector?.prabhag?.id ??
-        ""
-      ),
-    });
-    setShowFormModal(true);
-  };
+  setEditingInspector(inspector);
+
+  reset({
+    sanitaryInspectorName:
+      inspector.VAR_CTPTSANITINSPCTOR_NAME || "",
+
+    mobileNo: String(
+      inspector.NUM_CTPTSANITINSPCTOR_MOBNO ?? ""
+    ),
+
+    prabhagId: String(
+      inspector.NUM_CTPTSANITINSPCTOR_WARDID ?? ""
+    ),
+  });
+
+  setShowFormModal(true);
+};
 
   const handleCloseFormModal = () => {
     setShowFormModal(false);
@@ -296,59 +299,74 @@ const SanitaryInspectorList = () => {
 
         {/* TABLE */}
         <div className="table-responsive">
-          <table className="table align-middle mb-0">
-            <thead>
-              <tr>
-                <th style={{ width: "100px" }}>Sr. No.</th>
-                <th>Sanitary Inspector Name</th>
-                <th>Prabhag</th>
-                <th style={{ width: "140px" }}>Action</th>
-              </tr>
-            </thead>
+  <table className="table align-middle mb-0">
+    <thead>
+      <tr>
+        <th style={{ width: "100px" }}>Sr. No.</th>
+        <th>Sanitary Inspector Name</th>
+        <th>User Id</th>
+        <th>Prabhag</th>
+        <th>Mobile Number</th>
+        <th>Action</th>
+      </tr>
+    </thead>
 
-            <tbody>
-              {inspectors.length > 0 ? (
-                inspectors.map((inspector, index) => (
-                  <tr key={getInspectorId(inspector) || index}>
-                    <td>
-                      <strong>{index + 1}</strong>
-                    </td>
-                    <td>
-                      <div className="fw-semibold">
-                        {getInspectorName(inspector)}
-                      </div>
-                    </td>
-                    <td>{getInspectorPrabhag(inspector)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-primary"
-                        onClick={() => handleOpenEditModal(inspector)}
-                      >
-                        <i className="bi bi-pencil-square me-1"></i>
-                        Edit
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="4" className="text-center text-muted py-5">
-                    <div>
-                      <i
-                        className="bi bi-inbox"
-                        style={{ fontSize: "2rem" }}
-                      ></i>
-                      <div className="mt-2">
-                        No sanitary inspector records found
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+    <tbody>
+      {inspectors.length > 0 ? (
+        inspectors.map((inspector, index) => (
+          <tr key={inspector.NUM_CTPTSANITINSPCTOR_IID || index}>
+            <td>
+              <strong>{index + 1}</strong>
+            </td>
+
+            <td>
+              <div className="fw-semibold">
+                {inspector.VAR_CTPTSANITINSPCTOR_NAME || "-"}
+              </div>
+            </td>
+
+             <td>
+              {inspector.VAR_CTPTSANITINSPCTOR_ID ?? "-"}
+            </td>
+
+            <td>
+              {inspector.NUM_CTPTSANITINSPCTOR_WARDID ?? "-"}
+            </td>
+
+            <td>
+              {inspector.NUM_CTPTSANITINSPCTOR_MOBNO ?? "-"}
+            </td>
+
+            <td>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-primary"
+                onClick={() => handleOpenEditModal(inspector)}
+              >
+                <i className="bi bi-pencil-square me-1"></i>
+                Edit
+              </button>
+            </td>
+          </tr>
+        ))
+      ) : (
+        <tr>
+          <td colSpan="5" className="text-center text-muted py-5">
+            <div>
+              <i
+                className="bi bi-inbox"
+                style={{ fontSize: "2rem" }}
+              ></i>
+              <div className="mt-2">
+                No sanitary inspector records found
+              </div>
+            </div>
+          </td>
+        </tr>
+      )}
+    </tbody>
+  </table>
+</div>
       </div>
 
       {/* ADD / EDIT MODAL */}
@@ -386,87 +404,126 @@ const SanitaryInspectorList = () => {
               </div>
 
               <form onSubmit={handleSubmit(handleSaveInspector)}>
-                <div className="modal-body">
-                  <div className="row g-3">
-                    {/* SANITARY INSPECTOR NAME */}
-                    <div className="col-12">
-                      <label className="form-label">
-                        Sanitary Inspector Name
-                        <span className="text-danger ms-1">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        className={`form-control ${
-                          errors.sanitaryInspectorName ? "is-invalid" : ""
-                        }`}
-                        placeholder="Enter sanitary inspector name"
-                        {...register("sanitaryInspectorName", {
-                          required: "Sanitary Inspector Name is required",
-                          validate: (value) =>
-                            value.trim().length > 0 ||
-                            "Sanitary Inspector Name is required",
-                        })}
-                      />
-                      {errors.sanitaryInspectorName && (
-                        <div className="invalid-feedback">
-                          {errors.sanitaryInspectorName.message}
-                        </div>
-                      )}
-                    </div>
+  <div className="modal-body">
+    <div className="row g-3">
 
-                    {/* PRABHAG DROPDOWN */}
-                    <div className="col-12">
-                      <label className="form-label">
-                        Prabhag
-                        <span className="text-danger ms-1">*</span>
-                      </label>
-                      <select
-                        className={`form-select ${
-                          errors.prabhagId ? "is-invalid" : ""
-                        }`}
-                        {...register("prabhagId", {
-                          required: "Please select Prabhag",
-                        })}
-                      >
-                        <option value="">-- Select Prabhag --</option>
-                        {prabhags.map((prabhag, index) => (
-                          <option
-                            key={getPrabhagId(prabhag) || index}
-                            value={getPrabhagId(prabhag) ?? ""}
-                          >
-                            {getPrabhagName(prabhag)}
-                          </option>
-                        ))}
-                      </select>
-                      {errors.prabhagId && (
-                        <div className="invalid-feedback">
-                          {errors.prabhagId.message}
-                        </div>
-                      )}
-                      {prabhags.length === 0 && (
-                        <small className="text-muted">
-                          No Prabhag options available. Please check the Prabhag API.
-                        </small>
-                      )}
-                    </div>
-                  </div>
-                </div>
+      {/* SANITARY INSPECTOR NAME */}
+      <div className="col-12">
+        <label className="form-label">
+          Sanitary Inspector Name
+          <span className="text-danger ms-1">*</span>
+        </label>
 
-                <div className="modal-footer">
-                  <button type="submit" className="btn btn-primary">
-                    <i className="bi bi-check-lg me-1"></i>
-                    {editingInspector ? "Update" : "Save"}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={handleCloseFormModal}
-                  >
-                    <i className="bi bi-x-lg me-1"></i>
-                    Cancel
-                  </button>
-                </div>
-              </form>
+        <input
+          type="text"
+          className={`form-control ${
+            errors.sanitaryInspectorName ? "is-invalid" : ""
+          }`}
+          placeholder="Enter sanitary inspector name"
+          {...register("sanitaryInspectorName", {
+            required: "Sanitary Inspector Name is required",
+            validate: (value) =>
+              value.trim().length > 0 ||
+              "Sanitary Inspector Name is required",
+          })}
+        />
+
+        {errors.sanitaryInspectorName && (
+          <div className="invalid-feedback">
+            {errors.sanitaryInspectorName.message}
+          </div>
+        )}
+      </div>
+
+      {/* MOBILE NUMBER */}
+      <div className="col-12">
+        <label className="form-label">
+          Mobile Number
+          <span className="text-danger ms-1">*</span>
+        </label>
+
+        <input
+          type="tel"
+          maxLength="10"
+          className={`form-control ${
+            errors.mobileNo ? "is-invalid" : ""
+          }`}
+          placeholder="Enter 10 digit mobile number"
+          {...register("mobileNo", {
+            required: "Mobile Number is required",
+            pattern: {
+              value: /^[6-9]\d{9}$/,
+              message: "Please enter a valid 10 digit mobile number",
+            },
+          })}
+        />
+
+        {errors.mobileNo && (
+          <div className="invalid-feedback">
+            {errors.mobileNo.message}
+          </div>
+        )}
+      </div>
+
+      {/* PRABHAG DROPDOWN */}
+      <div className="col-12">
+        <label className="form-label">
+          Prabhag
+          <span className="text-danger ms-1">*</span>
+        </label>
+
+        <select
+          className={`form-select ${
+            errors.prabhagId ? "is-invalid" : ""
+          }`}
+          {...register("prabhagId", {
+            required: "Please select Prabhag",
+          })}
+        >
+          <option value="">-- Select Prabhag --</option>
+
+          {prabhags.map((prabhag, index) => (
+            <option
+              key={getPrabhagId(prabhag) || index}
+              value={getPrabhagId(prabhag) ?? ""}
+            >
+              {getPrabhagName(prabhag)}
+            </option>
+          ))}
+        </select>
+
+        {errors.prabhagId && (
+          <div className="invalid-feedback">
+            {errors.prabhagId.message}
+          </div>
+        )}
+
+        {prabhags.length === 0 && (
+          <small className="text-muted">
+            No Prabhag options available. Please check the Prabhag API.
+          </small>
+        )}
+      </div>
+
+    </div>
+  </div>
+
+  <div className="modal-footer">
+    <button type="submit" className="btn btn-primary">
+      <i className="bi bi-check-lg me-1"></i>
+      {editingInspector ? "Update" : "Save"}
+    </button>
+
+    <button
+      type="button"
+      className="btn btn-secondary"
+      onClick={handleCloseFormModal}
+    >
+      <i className="bi bi-x-lg me-1"></i>
+      Cancel
+    </button>
+  </div>
+</form>
             </div>
           </div>
         </div>
