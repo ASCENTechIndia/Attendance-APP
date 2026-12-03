@@ -20,9 +20,8 @@ import { useAuth } from "../../context/AuthContext";
  */
 const API_ENDPOINTS = {
   inspectorList: "/bulk-attendance/bulkAttendanceSIList-web",
-  prabhagList: "/prabhag/list",
-  addInspector: "/sanitary-inspector/add",
-  updateInspector: "/sanitary-inspector/update",
+  prabhagList: "/bulk-attendance/prabhagList-dropdown",
+  saveInspector: "/bulk-attendance/bulkAttendanceConfigSIIns",
 };
 
 const getArrayFromResponse = (response) => {
@@ -37,6 +36,8 @@ const getArrayFromResponse = (response) => {
 // Adjust these mappings to match your backend fields.
 const getInspectorId = (item) =>
   item?.id ?? item?.inspectorId ?? item?.NUM_CTPTSANITINSPCTOR_IID;
+
+const getInspectorULBId = (item) => item?.NUM_CTPTSANITINSPCTOR_ULBID;
 
 const getInspectorName = (item) =>
   item?.sanitaryInspectorName ??
@@ -79,17 +80,20 @@ const SanitaryInspectorList = () => {
   const [modalTitle, setModalTitle] = useState("");
   const [modalMessage, setModalMessage] = useState("");
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm({
-    defaultValues: {
-      sanitaryInspectorName: "",
-      prabhagId: "",
-    },
-  });
+ const {
+  register,
+  handleSubmit,
+  reset,
+  formState: { errors },
+} = useForm({
+  defaultValues: {
+  userId: "",
+  sanitaryInspectorName: "",
+  mobileNo: "",
+  prabhagId: "",
+  status: "Y",
+},
+});
 
   const showResponse = (type, title, message) => {
     setModalType(type);
@@ -180,89 +184,117 @@ const SanitaryInspectorList = () => {
     setShowFormModal(true);
   };
 
-  const handleOpenEditModal = (inspector) => {
+ const handleOpenEditModal = (inspector) => {
   setEditingInspector(inspector);
 
-  reset({
-    sanitaryInspectorName:
-      inspector.VAR_CTPTSANITINSPCTOR_NAME || "",
-
-    mobileNo: String(
-      inspector.NUM_CTPTSANITINSPCTOR_MOBNO ?? ""
-    ),
-
-    prabhagId: String(
-      inspector.NUM_CTPTSANITINSPCTOR_WARDID ?? ""
-    ),
-  });
+ reset({
+  userId: inspector.VAR_CTPTSANITINSPCTOR_ID || "",
+  sanitaryInspectorName:
+    inspector.VAR_CTPTSANITINSPCTOR_NAME || "",
+  mobileNo: String(
+    inspector.NUM_CTPTSANITINSPCTOR_MOBNO ?? ""
+  ),
+  prabhagId: String(
+    inspector.NUM_CTPTSANITINSPCTOR_WARDID ?? ""
+  ),
+  status:
+    inspector.VAR_CTPTSANITINSPCTOR_FLAG ??
+    "Y",
+  ulbId:  inspector.NUM_CTPTSANITINSPCTOR_ULBID  
+});
 
   setShowFormModal(true);
 };
 
-  const handleCloseFormModal = () => {
-    setShowFormModal(false);
-    setEditingInspector(null);
-    reset({
-      sanitaryInspectorName: "",
-      prabhagId: "",
-    });
-  };
+const handleCloseFormModal = () => {
+  setShowFormModal(false);
+  setEditingInspector(null);
 
-  const handleSaveInspector = async (formData) => {
-    try {
-      setLoader(true);
+ reset({
+  userId: "",
+  sanitaryInspectorName: "",
+  mobileNo: "",
+  prabhagId: "",
+  status: "Y",
+});
+};
 
-      // Change payload keys here if your backend expects different names.
-      const payload = {
-        sanitaryInspectorName: formData.sanitaryInspectorName.trim(),
-        prabhagId: Number(formData.prabhagId),
-        userId: user?.userId || null,
-        ulbId: Number(import.meta.env.VITE_ULBID) || null,
-      };
+ const handleSaveInspector = async (formData) => {
+  try {
+    setLoader(true);
 
-      let response;
+    const inspectorId = editingInspector
+      ? getInspectorId(editingInspector)
+      : null;
 
-      if (editingInspector) {
-        const inspectorId = getInspectorId(editingInspector);
-
-        if (!inspectorId) {
-          throw new Error("Sanitary Inspector ID not found. Please check the API field mapping.");
-        }
-
-        response = await apiClient.put(
-          `${API_ENDPOINTS.updateInspector}/${inspectorId}`,
-          payload
-        );
-      } else {
-        response = await apiClient.post(API_ENDPOINTS.addInspector, payload);
-      }
-
-      if (response?.success === false) {
-        throw new Error(response?.message || "Unable to save sanitary inspector");
-      }
-
-      handleCloseFormModal();
-      await fetchInspectors();
-
-      showResponse(
-        "success",
-        "Success",
-        response?.message ||
-          (editingInspector
-            ? "Sanitary Inspector updated successfully"
-            : "Sanitary Inspector added successfully")
-      );
-    } catch (err) {
-      console.error("Error saving sanitary inspector:", err);
-      showResponse(
-        "error",
-        "Error",
-        err?.message || "Something went wrong while saving sanitary inspector"
-      );
-    } finally {
-      setLoader(false);
+    if (editingInspector && inspectorId == null) {
+      throw new Error("Sanitary Inspector ID not found");
     }
-  };
+
+    const payload = {
+
+      loginUserId : "ADMIN",
+
+      mappingUserId: formData.userId.trim(),
+
+      uniqueId:
+        inspectorId == null ? null : Number(inspectorId),
+
+      ulbId: getInspectorULBId(editingInspector) || Number(import.meta.env.VITE_ULBID),
+
+      name: formData.sanitaryInspectorName.trim(),
+
+      mobileNo: Number(formData.mobileNo),
+
+      prabhag: Number(formData.prabhagId) || 1,
+
+      mode: editingInspector ? 2 : 1,
+
+      flag: formData.status,
+
+      ipAddress: null,
+
+      source: "WEB"
+    };
+
+    const response = await apiClient.post(
+      API_ENDPOINTS.saveInspector,
+      payload
+    );
+
+    if (response?.success === false) {
+      throw new Error(
+        response?.message || "Unable to save sanitary inspector"
+      );
+    }
+
+    handleCloseFormModal();
+
+    await fetchInspectors();
+
+    showResponse(
+      "success",
+      "Success",
+      response?.message ||
+        (editingInspector
+          ? "Sanitary Inspector updated successfully"
+          : "Sanitary Inspector added successfully")
+    );
+
+  } catch (err) {
+    console.error("Error saving sanitary inspector:", err);
+
+    showResponse(
+      "error",
+      "Error",
+      err?.response?.data?.message ||
+        err?.message ||
+        "Something went wrong while saving sanitary inspector"
+    );
+  } finally {
+    setLoader(false);
+  }
+};
 
   return (
     <Layout>
@@ -307,6 +339,7 @@ const SanitaryInspectorList = () => {
         <th>User Id</th>
         <th>Prabhag</th>
         <th>Mobile Number</th>
+        <th>Status</th>
         <th>Action</th>
       </tr>
     </thead>
@@ -325,7 +358,7 @@ const SanitaryInspectorList = () => {
               </div>
             </td>
 
-             <td>
+            <td>
               {inspector.VAR_CTPTSANITINSPCTOR_ID ?? "-"}
             </td>
 
@@ -335,6 +368,23 @@ const SanitaryInspectorList = () => {
 
             <td>
               {inspector.NUM_CTPTSANITINSPCTOR_MOBNO ?? "-"}
+            </td>
+
+            {/* STATUS BADGE */}
+            <td>
+              {inspector.VAR_CTPTSANITINSPCTOR_FLAG === "Y" ? (
+                <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                  Active
+                </span>
+              ) : inspector.VAR_CTPTSANITINSPCTOR_FLAG === "N" ? (
+                <span className="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">
+                  Inactive
+                </span>
+              ) : (
+                <span className="badge bg-secondary-subtle text-secondary border px-3 py-2">
+                  Unknown
+                </span>
+              )}
             </td>
 
             <td>
@@ -351,7 +401,7 @@ const SanitaryInspectorList = () => {
         ))
       ) : (
         <tr>
-          <td colSpan="5" className="text-center text-muted py-5">
+          <td colSpan="7" className="text-center text-muted py-5">
             <div>
               <i
                 className="bi bi-inbox"
@@ -435,6 +485,34 @@ const SanitaryInspectorList = () => {
         )}
       </div>
 
+      {/* USER ID */}
+<div className="col-12">
+  <label className="form-label">
+    User ID
+    <span className="text-danger ms-1">*</span>
+  </label>
+
+  <input
+    type="text"
+    readOnly={!!editingInspector}
+    className={`form-control ${
+      errors.userId ? "is-invalid" : ""
+    } ${editingInspector ? "bg-light" : ""}`}
+    placeholder="Enter User ID"
+    {...register("userId", {
+      required: "User ID is required",
+      validate: (value) =>
+        value.trim().length > 0 || "User ID is required",
+    })}
+  />
+
+  {errors.userId && (
+    <div className="invalid-feedback">
+      {errors.userId.message}
+    </div>
+  )}
+</div>
+
       {/* MOBILE NUMBER */}
       <div className="col-12">
         <label className="form-label">
@@ -481,13 +559,12 @@ const SanitaryInspectorList = () => {
           })}
         >
           <option value="">-- Select Prabhag --</option>
-
-          {prabhags.map((prabhag, index) => (
+          {prabhags.map((prabhag) => (
             <option
-              key={getPrabhagId(prabhag) || index}
-              value={getPrabhagId(prabhag) ?? ""}
+              key={prabhag.id}
+              value={prabhag.id}
             >
-              {getPrabhagName(prabhag)}
+              {prabhag.name}
             </option>
           ))}
         </select>
@@ -504,6 +581,32 @@ const SanitaryInspectorList = () => {
           </small>
         )}
       </div>
+
+      {/* STATUS DROPDOWN */}
+<div className="col-12">
+  <label className="form-label">
+    Status
+    <span className="text-danger ms-1">*</span>
+  </label>
+
+  <select
+    className={`form-select ${
+      errors.status ? "is-invalid" : ""
+    }`}
+    {...register("status", {
+      required: "Please select status",
+    })}
+  >
+    <option value="Y">ACTIVE</option>
+    <option value="N">INACTIVE</option>
+  </select>
+
+  {errors.status && (
+    <div className="invalid-feedback">s
+      {errors.status.message}
+    </div>
+  )}
+</div>
 
     </div>
   </div>

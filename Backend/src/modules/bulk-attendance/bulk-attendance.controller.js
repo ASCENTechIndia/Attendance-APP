@@ -108,16 +108,19 @@ async function bulkAttendanceConfigSIIns(req, res, next) {
   try {
     const body = req.body || {};
 
-    const payload = {
-      userId: body.userId,
-      uniqueId: Number(body.uniqueId),
-      ulbId: Number(body.ulbId),
-      name: body.name,
-      mobileNo: Number(body.mobileNo),
-      prabhag: Number(body.prabhag),
-      mode: Number(body.mode),
-      flag: body.flag,
-    };
+   const payload = {
+  loginUserId: body.loginUserId || 'ADMIN' ,
+  mappingUserId: body.mappingUserId,
+  uniqueId: body.uniqueId == null ? null : Number(body.uniqueId),
+  ulbId: Number(body.ulbId),
+  name: body.name,
+  mobileNo: Number(body.mobileNo),
+  prabhag: Number(body.prabhag),
+  mode: Number(body.mode),
+  flag: body.flag || "A",
+  ipAddress: body.ipAddress || '192.168.1.174',
+  source: body.source || "WEB",
+};
 
     const out = await bulkAttendanceConfigSIInsService(payload);
     const isSuccess = String(out.errorCode) === "9999";
@@ -168,17 +171,20 @@ async function bulkAttendanceConfigSUPIns(req, res, next) {
   try {
     const body = req.body || {};
 
-    const payload = {
-      userId: body.userId,
-      uniqueId: Number(body.uniqueId),
-      siId: Number(body.siId),
-      ulbId: Number(body.ulbId),
-      name: body.name,
-      mobileNo: Number(body.mobileNo),
-      prabhag: Number(body.prabhag),
-      mode: Number(body.mode),
-      flag: body.flag,
-    };
+   const payload = {
+          loginUserId: body.loginUserId || 'ADMIN',
+          mappingUserId: body.mappingUserId,
+          uniqueId: body.uniqueId == null ? null : Number(body.uniqueId),
+          siId: Number(body.siId),
+          ulbId: Number(body.ulbId),
+          name: body.name,
+          mobileNo: Number(body.mobileNo),
+          prabhag: Number(body.prabhag),
+          mode: Number(body.mode),
+          flag: body.flag,
+          ipAddress: body.ipAddress  || '192.168.1.174',
+          source: body.source || 'WEB',
+        };
 
     const out = await bulkAttendanceConfigSUPInsService(payload);
     const isSuccess = String(out.errorCode) === "9999";
@@ -230,17 +236,20 @@ async function bulkAttendanceConfigEMPIns(req, res, next) {
     const body = req.body || {};
 
     const payload = {
-      userId: body.userId,
-      uniqueId: Number(body.uniqueId),
-      siId: Number(body.siId),
-      ulbId: Number(body.ulbId),
-      name: body.name,
-      mobileNo: Number(body.mobileNo),
-      area: body.area,
-      prabhag: Number(body.prabhag),
-      mode: Number(body.mode),
-      flag: body.flag,
-    };
+          loginUserId: body.loginUserId || 'ADMIN',
+          mappingUserId: null,
+          uniqueId: body.uniqueId == null ? null : Number(body.uniqueId),
+          supId: Number(body.supId),
+          ulbId: Number(body.ulbId),
+          name: body.name,
+          mobileNo: null,
+          area: body.area,
+          prabhag: null,
+          mode: Number(body.mode),
+          flag: body.flag || "A",
+          ipAddress: body.ipAddress || '192.168.1.174',
+          source: body.source || 'WEB',
+        };
 
     const out = await bulkAttendanceConfigEMPInsService(payload);
     const isSuccess = String(out.errorCode) === "9999";
@@ -286,6 +295,20 @@ async function bulkAttendanceConfigEMPIns(req, res, next) {
   }
 }
 
+const prabhagListDropdown = async (req, res, next) => {
+  try {
+    const prabhagList = Array.from({ length: 19 }, (_, index) => ({
+      id: index + 1,
+      name: `Prabhag ${index + 1}`,
+    }));
+
+    return res.ok(prabhagList);
+  } catch (error) {
+    logApiError(req, 500, error.message, "Prabhag dropdown error");
+    return next(error);
+  }
+};
+
 module.exports = {
   bulkAttendanceSIListWeb,
   bulkAttendanceSUPListWeb,
@@ -294,5 +317,6 @@ module.exports = {
   bulkAttendanceConfigSUPIns,
   bulkAttendanceConfigEMPIns,
   bulkAttendanceSIListDropdown,
-  bulkAttendanceSUPListDropdown
+  bulkAttendanceSUPListDropdown,
+  prabhagListDropdown
 };

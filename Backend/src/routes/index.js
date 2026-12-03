@@ -11,6 +11,8 @@ router.get('/ready', (req, res) => {
 
 router.use('/attendance',require('../modules/attendance/attendance.routes'));
 router.use('/bulk-attendance',require('../modules/bulk-attendance/bulk-attendance.routes'));
+router.use('/employee-shift-mapping',require('../modules/employee-shifting/employee-shifting.routes'));
+router.use('/employee-transfer',require('../modules/employee-transfer/employee-transfer.routes'));
 
 
 module.exports = router;

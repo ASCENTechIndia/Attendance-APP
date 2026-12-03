@@ -15,9 +15,9 @@ import { useAuth } from "../../context/AuthContext";
  * 4. Select To Supervisor and submit one bulk transfer request.
  */
 const API_ENDPOINTS = {
-  supervisorList: "/supervisor/list",
-  employeesBySupervisor: "/employee/list-by-supervisor",
-  transferEmployees: "/employee/transfer-supervisor",
+  supervisorList: "/bulk-attendance/bulkAttendanceSUPList-dropdown",
+  employeesBySupervisor: "/employee-transfer/EmployeeListBySupervisor-web",
+  transferEmployees: "/employee-transfer/transferEmployees",
 };
 
 const getArrayFromResponse = (response) => {
@@ -29,21 +29,20 @@ const getArrayFromResponse = (response) => {
   return [];
 };
 
-// Adjust these field mappings to match your API response.
 const getSupervisorId = (item) =>
-  item?.id ?? item?.supervisorId ?? item?.NUM_SUPERVISOR_ID;
+  item?.NUM_CTPTSUPERVISOR_ID ?? "";
 
 const getSupervisorName = (item) =>
-  item?.supervisorName ?? item?.name ?? item?.VAR_SUPERVISOR_NAME ?? "-";
+  item?.VAR_CTPTSUPERVISOR_NAME ?? "-";
 
 const getEmployeeId = (item) =>
-  item?.id ?? item?.employeeId ?? item?.NUM_EMPLOYEE_ID;
+  item?.NUM_CTPTEMP_ID ?? "";
 
 const getEmployeeName = (item) =>
-  item?.employeeName ?? item?.name ?? item?.VAR_EMPLOYEE_NAME ?? "-";
+  item?.VAR_CTPTEMP_NAME ?? "-";
 
 const getEmployeeAreaName = (item) =>
-  item?.areaName ?? item?.area ?? item?.VAR_AREA_NAME ?? "-";
+  item?.VAR_CTPTEMP_AREA ?? "-";
 
 const EmployeeTransfer = () => {
   const { user } = useAuth();
@@ -97,54 +96,91 @@ const EmployeeTransfer = () => {
   };
 
   const fetchSupervisors = async () => {
-    try {
-      const response = await apiClient.get(
-        buildQueryUrl(API_ENDPOINTS.supervisorList)
+  try {
+    setError("");
+
+    const response = await apiClient.get(
+      API_ENDPOINTS.supervisorList
+    );
+
+    if (
+      response?.success === false ||
+      response?.data?.success === false
+    ) {
+      throw new Error(
+        response?.message ||
+        response?.data?.message ||
+        "Failed to fetch supervisors"
       );
-      if (response?.success === false) {
-        throw new Error(response?.message || "Failed to fetch supervisors");
+    }
+
+    setSupervisors(getArrayFromResponse(response));
+  } catch (err) {
+    console.error("Error fetching supervisors:", err);
+
+    setSupervisors([]);
+
+    setError(
+      err?.response?.data?.message ||
+      err?.message ||
+      "Failed to fetch supervisor list"
+    );
+  }
+};
+
+ const fetchEmployeesBySupervisor = async (supervisorId) => {
+  if (!supervisorId) {
+    setEmployees([]);
+    setSelectedEmployeeIds([]);
+    return;
+  }
+
+  try {
+    setLoader(true);
+    setError("");
+
+    setEmployees([]);
+    setSelectedEmployeeIds([]);
+
+    const response = await apiClient.get(
+      API_ENDPOINTS.employeesBySupervisor,
+      {
+        params: {
+          supervisorId: Number(supervisorId),
+        },
       }
-      setSupervisors(getArrayFromResponse(response));
-    } catch (err) {
-      console.error("Error fetching supervisors:", err);
-      setSupervisors([]);
-      setError(err?.message || "Failed to fetch supervisor list");
-    }
-  };
+    );
 
-  const fetchEmployeesBySupervisor = async (supervisorId) => {
-    if (!supervisorId) {
-      setEmployees([]);
-      setSelectedEmployeeIds([]);
-      return;
-    }
-
-    try {
-      setLoader(true);
-      setError("");
-      setEmployees([]);
-      setSelectedEmployeeIds([]);
-
-      // Change the query parameter name if your API expects another key.
-      const response = await apiClient.get(
-        buildQueryUrl(API_ENDPOINTS.employeesBySupervisor, {
-          supervisorId,
-        })
+    if (
+      response?.success === false ||
+      response?.data?.success === false
+    ) {
+      throw new Error(
+        response?.message ||
+        response?.data?.message ||
+        "Failed to fetch employees"
       );
-
-      if (response?.success === false) {
-        throw new Error(response?.message || "Failed to fetch employees");
-      }
-
-      setEmployees(getArrayFromResponse(response));
-    } catch (err) {
-      console.error("Error fetching employees by supervisor:", err);
-      setEmployees([]);
-      setError(err?.message || "Failed to fetch employees for selected supervisor");
-    } finally {
-      setLoader(false);
     }
-  };
+
+    setEmployees(getArrayFromResponse(response));
+  } catch (err) {
+    console.error(
+      "Error fetching employees by supervisor:",
+      err
+    );
+
+    setEmployees([]);
+    setSelectedEmployeeIds([]);
+
+    setError(
+      err?.response?.data?.message ||
+      err?.message ||
+      "Failed to fetch employees for selected supervisor"
+    );
+  } finally {
+    setLoader(false);
+  }
+};
 
   useEffect(() => {
     const loadSupervisors = async () => {
@@ -186,71 +222,118 @@ const EmployeeTransfer = () => {
     );
   };
 
-  const handleTransferEmployees = async (event) => {
-    event.preventDefault();
+ const handleTransferEmployees = async (event) => {
+  event.preventDefault();
 
-    if (!fromSupervisorId) {
-      showResponse("error", "Validation", "Please select From Supervisor");
-      return;
-    }
-    if (selectedEmployeeIds.length === 0) {
-      showResponse("error", "Validation", "Please select at least one employee");
-      return;
-    }
-    if (!toSupervisorId) {
-      showResponse("error", "Validation", "Please select To Supervisor");
-      return;
-    }
-    if (String(fromSupervisorId) === String(toSupervisorId)) {
-      showResponse(
-        "error",
-        "Validation",
-        "From Supervisor and To Supervisor cannot be the same"
+  if (!fromSupervisorId) {
+    showResponse(
+      "error",
+      "Validation",
+      "Please select From Supervisor"
+    );
+    return;
+  }
+
+  if (selectedEmployeeIds.length === 0) {
+    showResponse(
+      "error",
+      "Validation",
+      "Please select at least one employee"
+    );
+    return;
+  }
+
+  if (!toSupervisorId) {
+    showResponse(
+      "error",
+      "Validation",
+      "Please select To Supervisor"
+    );
+    return;
+  }
+
+  if (String(fromSupervisorId) === String(toSupervisorId)) {
+    showResponse(
+      "error",
+      "Validation",
+      "From Supervisor and To Supervisor cannot be the same"
+    );
+    return;
+  }
+
+  try {
+    setIsSubmitting(true);
+    setLoader(true);
+
+    const payload = {
+      userId: user?.userId || "ADMIN",
+      ulbId: Number(import.meta.env.VITE_ULBID) || 4,
+      fromSupId: Number(fromSupervisorId),
+      toSupId: Number(toSupervisorId),
+      empList: selectedEmployeeIds.map(Number),
+      ipAddress: "127.0.0.1",
+      source: "WEB",
+    };
+
+    console.log("Employee Transfer Payload:", payload);
+
+    const response = await apiClient.post(
+      API_ENDPOINTS.transferEmployees,
+      payload
+    );
+
+    const responseBody = response?.data ?? response;
+
+    if (
+      response?.success === false ||
+      responseBody?.success === false ||
+      (
+        responseBody?.errorCode !== undefined &&
+        String(responseBody.errorCode) !== "9999"
+      )
+    ) {
+      throw new Error(
+        responseBody?.message ||
+        responseBody?.errorMessage ||
+        "Unable to transfer employees"
       );
-      return;
     }
 
-    try {
-      setIsSubmitting(true);
-      setLoader(true);
+    const successMessage =
+      responseBody?.message ||
+      responseBody?.errorMessage ||
+      "Selected employees transferred successfully";
 
-      // Adjust payload property names/ID types to match your backend.
-      const payload = {
-        fromSupervisorId: Number(fromSupervisorId),
-        toSupervisorId: Number(toSupervisorId),
-        employeeIds: selectedEmployeeIds.map(Number),
-        userId: user?.userId || null,
-        ulbId: Number(import.meta.env.VITE_ULBID) || null,
-      };
+    // Clear selected employees and destination supervisor
+    setSelectedEmployeeIds([]);
+    setToSupervisorId("");
 
-      const response = await apiClient.post(
-        API_ENDPOINTS.transferEmployees,
-        payload
-      );
+    // Refresh employees under the original supervisor
+    await fetchEmployeesBySupervisor(fromSupervisorId);
 
-      if (response?.success === false) {
-        throw new Error(response?.message || "Unable to transfer employees");
-      }
+    showResponse(
+      "success",
+      "Success",
+      successMessage
+    );
 
-      const successMessage =
-        response?.message || "Selected employees transferred successfully";
+  } catch (err) {
+    console.error("Error transferring employees:", err);
 
-      setSelectedEmployeeIds([]);
-      setToSupervisorId("");
-      await fetchEmployeesBySupervisor(fromSupervisorId);
-      showResponse("success", "Success", successMessage);
-    } catch (err) {
-      console.error("Error transferring employees:", err);
-      showResponse(
-        "error",
-        "Transfer Failed",
-        err?.message || "Something went wrong while transferring employees"
-      );
-    } finally {
-      setIsSubmitting(false);
-      setLoader(false);
-    }
-  };
+    showResponse(
+      "error",
+      "Transfer Failed",
+      err?.response?.data?.message ||
+      err?.response?.data?.errorMessage ||
+      err?.message ||
+      "Something went wrong while transferring employees"
+    );
+
+  } finally {
+    setIsSubmitting(false);
+    setLoader(false);
+  }
+};
 
   return (
     <Layout>

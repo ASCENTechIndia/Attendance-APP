@@ -18,10 +18,9 @@ import { useAuth } from "../../context/AuthContext";
  */
 const API_ENDPOINTS = {
   supervisorList: "/bulk-attendance/bulkAttendanceSUPList-web",
-  prabhagList: "/prabhag/list",
+  prabhagList: "/bulk-attendance/prabhagList-dropdown",
   sanitaryInspectorList: "/bulk-attendance/bulkAttendanceSIList-dropdown",
-  addSupervisor: "/supervisor/add",
-  updateSupervisor: "/supervisor/update",
+  saveSupervisor: "/bulk-attendance/bulkAttendanceConfigSUPIns",
 };
 
 const getArrayFromResponse = (response) => {
@@ -73,9 +72,11 @@ const SupervisorList = () => {
 } = useForm({
   defaultValues: {
     supervisorName: "",
+    supervisorUserId: "",
     mobileNo: "",
     prabhagId: "",
     sanitaryInspectorId: "",
+    status: "A",
   },
 });
 
@@ -180,19 +181,24 @@ const handleOpenAddModal = () => {
 
   reset({
     supervisorName: "",
+    supervisorUserId: "",
     mobileNo: "",
     prabhagId: "",
     sanitaryInspectorId: "",
+    status: "A",
   });
 
   setShowFormModal(true);
-};
+};;
 
 const handleOpenEditModal = (supervisor) => {
   setEditingSupervisor(supervisor);
 
   reset({
     supervisorName: supervisor.VAR_CTPTSUPERVISOR_NAME || "",
+
+    supervisorUserId:
+      supervisor.VAR_CTPTSUPERVISOR_USERID || "",
 
     mobileNo: String(
       supervisor.NUM_CTPTSUPERVISOR_MOBNO ?? ""
@@ -205,77 +211,81 @@ const handleOpenEditModal = (supervisor) => {
     sanitaryInspectorId: String(
       supervisor.NUM_CTPTSANITINSPCTOR_IID ?? ""
     ),
+
+    status: supervisor.VAR_CTPTSUPERVISOR_FLAG || "A",
   });
 
   setShowFormModal(true);
 };
+const handleCloseFormModal = () => {
+  setShowFormModal(false);
+  setEditingSupervisor(null);
 
-  const handleCloseFormModal = () => {
-    setShowFormModal(false);
-    setEditingSupervisor(null);
-    reset({
-      supervisorName: "",
-      prabhagId: "",
-      sanitaryInspectorId: "",
-    });
-  };
+  reset({
+    supervisorName: "",
+    supervisorUserId: "",
+    mobileNo: "",
+    prabhagId: "",
+    sanitaryInspectorId: "",
+    status: "A",
+  });
+};
 
-  const handleSaveSupervisor = async (formData) => {
-    try {
-      setLoader(true);
+ const handleSaveSupervisor = async (formData) => {
+  try {
+    setLoader(true);
 
-      // Change payload keys here if your backend expects different names.
-      const payload = {
-        supervisorName: formData.supervisorName.trim(),
-        prabhagId: Number(formData.prabhagId),
-        sanitaryInspectorId: Number(formData.sanitaryInspectorId),
-        userId: user?.userId || null,
-        ulbId: Number(import.meta.env.VITE_ULBID) || null,
-      };
+    const payload = {
+      loginUserId: user?.userId || "ADMIN",
+      mappingUserId: formData.supervisorUserId.trim(),
+      uniqueId: editingSupervisor
+        ? Number(editingSupervisor.NUM_CTPTSUPERVISOR_ID)
+        : null,
+      siId: Number(formData.sanitaryInspectorId),
+      ulbId: Number(import.meta.env.VITE_ULBID),
+      name: formData.supervisorName.trim(),
+      mobileNo: Number(formData.mobileNo),
+      prabhag: Number(formData.prabhagId),
+      mode: editingSupervisor ? 2 : 1,
+      flag: formData.status,
+      ipAddress: null,
+      source: "WEB",
+    };
 
-      let response;
+    const response = await apiClient.post(
+      API_ENDPOINTS.saveSupervisor,
+      payload
+    );
 
-      if (editingSupervisor) {
-        const supervisorId = getSupervisorId(editingSupervisor);
-
-        if (!supervisorId) {
-          throw new Error("Supervisor ID not found. Please check the API field mapping.");
-        }
-
-        response = await apiClient.put(
-          `${API_ENDPOINTS.updateSupervisor}/${supervisorId}`,
-          payload
-        );
-      } else {
-        response = await apiClient.post(API_ENDPOINTS.addSupervisor, payload);
-      }
-
-      if (response?.success === false) {
-        throw new Error(response?.message || "Unable to save sanitary supervisor");
-      }
-
-      handleCloseFormModal();
-      await fetchSupervisors();
-
-      showResponse(
-        "success",
-        "Success",
-        response?.message ||
-          (editingSupervisor
-            ? "Supervisor updated successfully"
-            : "Supervisor added successfully")
+    if (response?.success === false) {
+      throw new Error(
+        response?.message || "Unable to save supervisor"
       );
-    } catch (err) {
-      console.error("Error saving supervisor:", err);
-      showResponse(
-        "error",
-        "Error",
-        err?.message || "Something went wrong while saving supervisor"
-      );
-    } finally {
-      setLoader(false);
     }
-  };
+
+    handleCloseFormModal();
+    await fetchSupervisors();
+
+    showResponse(
+      "success",
+      "Success",
+      response?.message ||
+        (editingSupervisor
+          ? "Supervisor updated successfully"
+          : "Supervisor added successfully")
+    );
+  } catch (err) {
+    console.error("Error saving supervisor:", err);
+
+    showResponse(
+      "error",
+      "Error",
+      err?.message || "Something went wrong while saving supervisor"
+    );
+  } finally {
+    setLoader(false);
+  }
+};
 
   return (
     <Layout>
@@ -317,9 +327,11 @@ const handleOpenEditModal = (supervisor) => {
               <tr>
                 <th style={{ width: "80px" }}>Sr. No.</th>
                 <th>Supervisor Name</th>
+                <th>User ID</th>
                 <th>Sanitary Inspector</th>
                 <th>Prabhag</th>
                 <th>Mobile Number</th>
+                <th>Status</th>
                 <th style={{ width: "140px" }}>Action</th>
               </tr>
             </thead>
@@ -339,6 +351,10 @@ const handleOpenEditModal = (supervisor) => {
             {supervisor.VAR_CTPTSUPERVISOR_NAME || "-"}
           </div>
         </td>
+        
+        <td>
+          {supervisor.VAR_CTPTSUPERVISOR_USERID || "-"}
+        </td>
 
         <td>
           {supervisor.VAR_CTPTSANITINSPCTOR_NAME || "-"}
@@ -351,6 +367,22 @@ const handleOpenEditModal = (supervisor) => {
         <td>
           {supervisor.NUM_CTPTSUPERVISOR_MOBNO ?? "-"}
         </td>
+
+        <td>
+              {supervisor.VAR_CTPTSUPERVISOR_FLAG === "A" ? (
+                <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                  Active
+                </span>
+              ) : supervisor.VAR_CTPTSUPERVISOR_FLAG === "I" ? (
+                <span className="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">
+                  Inactive
+                </span>
+              ) : (
+                <span className="badge bg-secondary-subtle text-secondary border px-3 py-2">
+                  Unknown
+                </span>
+              )}
+            </td>
 
         <td>
           <button
@@ -366,7 +398,7 @@ const handleOpenEditModal = (supervisor) => {
     ))
   ) : (
     <tr>
-      <td colSpan="6" className="text-center text-muted py-5">
+      <td colSpan="8" className="text-center text-muted py-5">
         <div>
           <i
             className="bi bi-inbox"
@@ -447,10 +479,35 @@ const handleOpenEditModal = (supervisor) => {
                       )}
                     </div>
 
+                    {/* SUPERVISOR USER ID */}
+<div className="col-12">
+  <label className="form-label">
+    Supervisor User ID
+    <span className="text-danger ms-1">*</span>
+  </label>
+
+  <input
+    type="text"
+    className={`form-control ${
+      errors.supervisorUserId ? "is-invalid" : ""
+    }`}
+    placeholder="Enter supervisor user ID"
+    {...register("supervisorUserId", {
+      required: "Supervisor User ID is required",
+    })}
+  />
+
+  {errors.supervisorUserId && (
+    <div className="invalid-feedback">
+      {errors.supervisorUserId.message}
+    </div>
+  )}
+</div>
+
                     {/* SANITARY INSPECTOR DROPDOWN */}
                     <div className="col-12">
   <label className="form-label">
-    Supervisor
+    Sanitary Inspector
     <span className="text-danger ms-1">*</span>
   </label>
 
@@ -462,7 +519,7 @@ const handleOpenEditModal = (supervisor) => {
       required: "Please select Supervisor",
     })}
   >
-    <option value="">-- Select Supervisor --</option>
+    <option value="">-- Select Sanitary Inspector --</option>
 
     {sanitaryInspectors.map((inspector) => (
       <option
@@ -518,40 +575,76 @@ const handleOpenEditModal = (supervisor) => {
 </div>
 
                     {/* PRABHAG DROPDOWN */}
-                    <div className="col-12">
-                      <label className="form-label">
-                        Prabhag
-                        <span className="text-danger ms-1">*</span>
-                      </label>
-                      <select
-                        className={`form-select ${
-                          errors.prabhagId ? "is-invalid" : ""
-                        }`}
-                        {...register("prabhagId", {
-                          required: "Please select Prabhag",
-                        })}
-                      >
-                        <option value="">-- Select Prabhag --</option>
-                        {prabhags.map((prabhag, index) => (
-                          <option
-                            key={getPrabhagId(prabhag) || index}
-                            value={getPrabhagId(prabhag) ?? ""}
-                          >
-                            {getPrabhagName(prabhag)}
-                          </option>
-                        ))}
-                      </select>
-                      {errors.prabhagId && (
-                        <div className="invalid-feedback">
-                          {errors.prabhagId.message}
-                        </div>
-                      )}
-                      {prabhags.length === 0 && (
-                        <small className="text-muted">
-                          No Prabhag options available. Please check the Prabhag API.
-                        </small>
-                      )}
-                    </div>
+                    <div className="row g-3">
+
+  {/* PRABHAG DROPDOWN */}
+  <div className="col-12 col-md-6">
+    <label className="form-label">
+      Prabhag
+      <span className="text-danger ms-1">*</span>
+    </label>
+
+    <select
+      className={`form-select ${
+        errors.prabhagId ? "is-invalid" : ""
+      }`}
+      {...register("prabhagId", {
+        required: "Please select Prabhag",
+      })}
+    >
+      <option value="">-- Select Prabhag --</option>
+
+      {prabhags.map((prabhag, index) => (
+        <option
+          key={ prabhag.id|| index}
+          value={prabhag.id ?? ""}
+        >
+          {prabhag.name}
+        </option>
+      ))}
+    </select>
+
+    {errors.prabhagId && (
+      <div className="invalid-feedback">
+        {errors.prabhagId.message}
+      </div>
+    )}
+
+    {/* {prabhags.length === 0 && (
+      <small className="text-muted">
+        No Prabhag options available. Please check the Prabhag API.
+      </small>
+    )} */}
+  </div>
+
+  {/* STATUS DROPDOWN */}
+  <div className="col-12 col-md-6">
+    <label className="form-label">
+      Status
+      <span className="text-danger ms-1">*</span>
+    </label>
+
+    <select
+      className={`form-select ${
+        errors.status ? "is-invalid" : ""
+      }`}
+      {...register("status", {
+        required: "Please select status",
+      })}
+    >
+      <option value="A">ACTIVE</option>
+      <option value="I">INACTIVE</option>
+    </select>
+
+    {errors.status && (
+      <div className="invalid-feedback">
+        {errors.status.message}
+      </div>
+    )}
+  </div>
+
+</div>
+
                   </div>
                 </div>
 

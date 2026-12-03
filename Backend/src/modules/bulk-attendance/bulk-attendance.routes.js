@@ -7,7 +7,8 @@ const {
   bulkAttendanceConfigSUPIns,
   bulkAttendanceConfigEMPIns,
   bulkAttendanceSIListDropdown,
-  bulkAttendanceSUPListDropdown
+  bulkAttendanceSUPListDropdown,
+  prabhagListDropdown
 } = require("./bulk-attendance.controller");
 const router = express.Router();
 
@@ -25,4 +26,5 @@ router.post("/bulkAttendanceConfigEMPIns", bulkAttendanceConfigEMPIns);
 // api for dropdown
 router.get("/bulkAttendanceSIList-dropdown", bulkAttendanceSIListDropdown);
 router.get("/bulkAttendanceSUPList-dropdown", bulkAttendanceSUPListDropdown);
+router.get("/prabhagList-dropdown", prabhagListDropdown);
 module.exports = router;

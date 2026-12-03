@@ -19,8 +19,7 @@ import { useAuth } from "../../context/AuthContext";
 const API_ENDPOINTS = {
   employeeList: "/bulk-attendance/bulkAttendanceEMPList-web",
   supervisorList: "/bulk-attendance/bulkAttendanceSUPList-dropdown",
-  addEmployee: "/employee/add",
-  updateEmployee: "/employee/update",
+  saveEmployee: "/bulk-attendance/bulkAttendanceConfigEMPIns",
 };
 
 const getArrayFromResponse = (response) => {
@@ -67,10 +66,13 @@ const EmployeeList = () => {
     formState: { errors },
   } = useForm({
     defaultValues: {
-      employeeName: "",
-      areaName: "",
-      supervisorId: "",
-    },
+  employeeName: "",
+  employeeUserId: "",
+  areaName: "",
+  supervisorId: "",
+  prabhag: "",
+  status: "A",
+},
   });
 
   const showResponse = (type, title, message) => {
@@ -136,98 +138,114 @@ const fetchSupervisors = async () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleOpenAddModal = () => {
-    setEditingEmployee(null);
-    reset({
-      employeeName: "",
-      areaName: "",
-      supervisorId: "",
-    });
-    setShowFormModal(true);
-  };
-
-  const handleOpenEditModal = (employee) => {
-  setEditingEmployee(employee);
+const handleOpenAddModal = () => {
+  setEditingEmployee(null);
 
   reset({
-    employeeName: employee.EMP_NAME || "",
-
-    areaName: employee.EMP_AREA || "",
-
-    supervisorId: String(
-      employee.NUM_CTPTSUPERVISOR_ID ?? ""
-    ),
+    employeeName: "",
+    employeeUserId: "",
+    areaName: "",
+    supervisorId: "",
+    prabhag: "",
+    status: "A",
   });
 
   setShowFormModal(true);
 };
 
-  const handleCloseFormModal = () => {
-    setShowFormModal(false);
-    setEditingEmployee(null);
-    reset({
-      employeeName: "",
-      areaName: "",
-      supervisorId: "",
-    });
-  };
+ const handleOpenEditModal = (employee) => {
+  setEditingEmployee(employee);
+
+  reset({
+    employeeName: employee.EMP_NAME || "",
+    employeeUserId: employee.NUM_CTPTEMP_ID || "",
+    areaName: employee.EMP_AREA || "",
+    supervisorId: String(
+      employee.NUM_CTPTSUPERVISOR_ID ?? ""
+    ),
+    prabhag: String(employee.NUM_CTPTEMP_PRABHAG ?? ""),
+    status: employee.VAR_CTPTEMP_FLAG || "A",
+  });
+
+  setShowFormModal(true);
+};
+
+ const handleCloseFormModal = () => {
+  setShowFormModal(false);
+  setEditingEmployee(null);
+
+  reset({
+    employeeName: "",
+    employeeUserId: "",
+    areaName: "",
+    supervisorId: "",
+    prabhag: "",
+    status: "A",
+  });
+};
 
   const handleSaveEmployee = async (formData) => {
-    try {
-      setLoader(true);
+  try {
+    setLoader(true);
 
-      // Change payload keys here if your backend expects different names.
-      const payload = {
-        employeeName: formData.employeeName.trim(),
-        areaName: formData.areaName.trim(),
-        supervisorId: Number(formData.supervisorId),
-        userId: user?.userId || null,
-        ulbId: Number(import.meta.env.VITE_ULBID) || null,
-      };
+    const payload = {
+      loginUserId: user?.userId || "ADMIN",
+      mappingUserId: null,
 
-      let response;
+      uniqueId: editingEmployee
+        ? Number(editingEmployee.NUM_CTPTEMP_ID)
+        : null,
 
-      if (editingEmployee) {
-        const employeeId = getEmployeeId(editingEmployee);
+      supId: Number(formData.supervisorId),
+      ulbId: Number(import.meta.env.VITE_ULBID),
 
-        if (!employeeId) {
-          throw new Error("Employee ID not found. Please check the API field mapping.");
-        }
+      name: formData.employeeName.trim(),
+      mobileNo: Number(formData.mobileNo),
+      area: formData.areaName.trim(),
+      prabhag: Number(formData.prabhag),
 
-        response = await apiClient.put(
-          `${API_ENDPOINTS.updateEmployee}/${employeeId}`,
-          payload
-        );
-      } else {
-        response = await apiClient.post(API_ENDPOINTS.addEmployee, payload);
-      }
+      mode: editingEmployee ? 2 : 1,
+      flag: formData.status,
 
-      if (response?.success === false) {
-        throw new Error(response?.message || "Unable to save employee");
-      }
+      ipAddress: null,
+      source: "WEB",
+    };
 
-      handleCloseFormModal();
-      await fetchEmployees();
+    const response = await apiClient.post(
+      API_ENDPOINTS.saveEmployee,
+      payload
+    );
 
-      showResponse(
-        "success",
-        "Success",
-        response?.message ||
-          (editingEmployee
-            ? "Employee updated successfully"
-            : "Employee added successfully")
+    if (response?.success === false) {
+      throw new Error(
+        response?.message || "Unable to save employee"
       );
-    } catch (err) {
-      console.error("Error saving employee:", err);
-      showResponse(
-        "error",
-        "Error",
-        err?.message || "Something went wrong while saving employee"
-      );
-    } finally {
-      setLoader(false);
     }
-  };
+
+    handleCloseFormModal();
+
+    await fetchEmployees();
+
+    showResponse(
+      "success",
+      "Success",
+      response?.message ||
+        (editingEmployee
+          ? "Employee updated successfully"
+          : "Employee added successfully")
+    );
+  } catch (err) {
+    console.error("Error saving employee:", err);
+
+    showResponse(
+      "error",
+      "Error",
+      err?.message || "Something went wrong while saving employee"
+    );
+  } finally {
+    setLoader(false);
+  }
+};
 
   return (
     <Layout>
@@ -271,6 +289,7 @@ const fetchSupervisors = async () => {
               <th>Employee Name</th>
               <th>Area Name</th>
               <th>Supervisor</th>
+              <th>Ward</th>
               <th style={{ width: "140px" }}>Action</th>
             </tr>
           </thead>
@@ -295,6 +314,10 @@ const fetchSupervisors = async () => {
 
         <td>
           {employee.VAR_CTPTSUPERVISOR_NAME || "-"}
+        </td>
+
+        <td>
+          {employee.NUM_CTPTSANITINSPCTOR_WARDID}
         </td>
 
         <td>
@@ -400,9 +423,10 @@ const fetchSupervisors = async () => {
                       </label>
                       <input
                         type="text"
+                        readOnly={!!editingEmployee}
                         className={`form-control ${
                           errors.areaName ? "is-invalid" : ""
-                        }`}
+                        } ${editingEmployee ? "bg-light" : ""}`}
                         placeholder="Enter area name"
                         {...register("areaName", {
                           required: "Area Name is required",
