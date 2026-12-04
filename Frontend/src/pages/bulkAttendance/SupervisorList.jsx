@@ -64,6 +64,8 @@ const SupervisorList = () => {
   const [modalTitle, setModalTitle] = useState("");
   const [modalMessage, setModalMessage] = useState("");
 
+  const [searchTerm, setSearchTerm] = useState("");
+
   const {
   register,
   handleSubmit,
@@ -104,6 +106,28 @@ const SupervisorList = () => {
     setError(err?.message || "Failed to fetch supervisor list");
   }
 };
+
+const filteredSupervisors = supervisors.filter((supervisor) => {
+  const search = searchTerm.trim().toLowerCase();
+
+  return (
+    String(supervisor.VAR_CTPTSUPERVISOR_NAME || "")
+      .toLowerCase()
+      .includes(search) ||
+
+    String(supervisor.NUM_CTPTSUPERVISOR_MOBNO || "")
+      .toLowerCase()
+      .includes(search) ||
+
+    String(supervisor.VAR_CTPTSUPERVISOR_USERID || "")
+      .toLowerCase()
+      .includes(search) ||
+
+    String(supervisor.VAR_CTPTSANITINSPCTOR_NAME || "")
+      .toLowerCase()
+      .includes(search)
+  );
+});
 
 
 
@@ -291,26 +315,65 @@ const handleCloseFormModal = () => {
     <Layout>
       <div className="panel">
         {/* HEADER */}
-        <div className="panel-header d-flex justify-content-between align-items-center flex-wrap gap-3">
-          <div>
-            <h2 className="h5 mb-1 section-title">
-              <i className="bi bi-person-badge me-2" aria-hidden="true"></i>
-              <span>Supervisor List ({supervisors.length})</span>
-            </h2>
-            <p className="text-muted mb-0">
-              View and manage sanitary supervisor details
-            </p>
-          </div>
+        {/* HEADER */}
+{/* RESPONSIVE HEADER */}
+<div className="panel-header supervisor-header">
+  <div className="row align-items-center g-3">
 
+    {/* TITLE */}
+    <div className="col-12 col-lg-auto">
+      <h2 className="h5 mb-1 section-title">
+        <i className="bi bi-person-badge me-2" aria-hidden="true"></i>
+        Supervisor List ({filteredSupervisors.length})
+      </h2>
+
+      <p className="text-muted mb-0">
+        View and manage sanitary supervisor details
+      </p>
+    </div>
+
+    {/* SEARCH FIELD */}
+    <div className="col-12 col-md">
+      <div className="input-group flex-nowrap supervisor-search-group">
+        <span className="input-group-text bg-white">
+          <i className="bi bi-search"></i>
+        </span>
+
+        <input
+          type="text"
+          className="form-control"
+          placeholder="Search by supervisor, user ID, mobile or inspector..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+
+        {searchTerm && (
           <button
             type="button"
-            className="btn btn-primary"
-            onClick={handleOpenAddModal}
+            className="btn btn-outline-secondary"
+            onClick={() => setSearchTerm("")}
+            title="Clear search"
           >
-            <i className="bi bi-plus-lg me-2"></i>
-            Add Supervisor
+            <i className="bi bi-x-lg"></i>
           </button>
-        </div>
+        )}
+      </div>
+    </div>
+
+    {/* ADD SUPERVISOR BUTTON */}
+    <div className="col-12 col-md-auto">
+      <button
+        type="button"
+        className="btn btn-primary w-100"
+        onClick={handleOpenAddModal}
+      >
+        <i className="bi bi-plus-lg me-2"></i>
+        Add Supervisor
+      </button>
+    </div>
+
+  </div>
+</div>
 
         {/* ERROR */}
         {error && (
@@ -337,8 +400,8 @@ const handleCloseFormModal = () => {
             </thead>
 
             <tbody>
-  {supervisors.length > 0 ? (
-    supervisors.map((supervisor, index) => (
+  {filteredSupervisors.length > 0 ? (
+    filteredSupervisors.map((supervisor, index) => (
       <tr
         key={supervisor.NUM_CTPTSUPERVISOR_ID || index}
       >
@@ -405,7 +468,9 @@ const handleCloseFormModal = () => {
             style={{ fontSize: "2rem" }}
           ></i>
           <div className="mt-2">
-            No supervisor records found
+            {searchTerm
+  ? "No matching supervisor records found"
+  : "No supervisor records found"}
           </div>
         </div>
       </td>
@@ -488,9 +553,10 @@ const handleCloseFormModal = () => {
 
   <input
     type="text"
+    readOnly={editingSupervisor}
     className={`form-control ${
       errors.supervisorUserId ? "is-invalid" : ""
-    }`}
+    } ${editingSupervisor ? "bg-light" : ""}`}
     placeholder="Enter supervisor user ID"
     {...register("supervisorUserId", {
       required: "Supervisor User ID is required",
@@ -584,25 +650,26 @@ const handleCloseFormModal = () => {
       <span className="text-danger ms-1">*</span>
     </label>
 
-    <select
-      className={`form-select ${
-        errors.prabhagId ? "is-invalid" : ""
-      }`}
-      {...register("prabhagId", {
-        required: "Please select Prabhag",
-      })}
-    >
-      <option value="">-- Select Prabhag --</option>
+  <select
+  disabled={editingSupervisor}
+  className={`form-select ${
+    errors.prabhagId ? "is-invalid" : ""
+  }`}
+  {...register("prabhagId", {
+    required: "Please select Prabhag",
+  })}
+>
+  <option value="">-- Select Prabhag --</option>
 
-      {prabhags.map((prabhag, index) => (
-        <option
-          key={ prabhag.id|| index}
-          value={prabhag.id ?? ""}
-        >
-          {prabhag.name}
-        </option>
-      ))}
-    </select>
+  {prabhags.map((prabhag, index) => (
+    <option
+      key={prabhag.id || index}
+      value={prabhag.id ?? ""}
+    >
+      {prabhag.name}
+    </option>
+  ))}
+</select>
 
     {errors.prabhagId && (
       <div className="invalid-feedback">

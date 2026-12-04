@@ -362,7 +362,7 @@ const EmployeeTransfer = () => {
         <form onSubmit={handleTransferEmployees}>
           <div className="p-3 border-bottom">
             <div className="row g-3 align-items-end">
-              <div className="col-md-5">
+              <div className="col-md-6">
                 <label className="form-label">
                   From Supervisor <span className="text-danger">*</span>
                 </label>
@@ -383,7 +383,7 @@ const EmployeeTransfer = () => {
                 </select>
               </div>
 
-              <div className="col-md-5">
+              <div className="col-md-6">
                 <label className="form-label">
                   To Supervisor <span className="text-danger">*</span>
                 </label>
@@ -409,22 +409,6 @@ const EmployeeTransfer = () => {
                       </option>
                     ))}
                 </select>
-              </div>
-
-              <div className="col-md-2">
-                <button
-                  type="submit"
-                  className="btn btn-primary w-100"
-                  disabled={
-                    isSubmitting ||
-                    !fromSupervisorId ||
-                    !toSupervisorId ||
-                    selectedEmployeeIds.length === 0
-                  }
-                >
-                  <i className="bi bi-arrow-left-right me-1"></i>
-                  Transfer
-                </button>
               </div>
             </div>
           </div>

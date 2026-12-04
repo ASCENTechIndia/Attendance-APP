@@ -59,6 +59,8 @@ const EmployeeList = () => {
   const [modalTitle, setModalTitle] = useState("");
   const [modalMessage, setModalMessage] = useState("");
 
+  const [searchTerm, setSearchTerm] = useState("");
+
   const {
     register,
     handleSubmit,
@@ -99,6 +101,19 @@ const fetchEmployees = async () => {
     setError(err?.message || "Failed to fetch employee list");
   }
 };
+
+const filteredEmployees = employees.filter((employee) => {
+  const search = searchTerm.trim().toLowerCase();
+
+  return (
+    String(employee.EMP_NAME || "").toLowerCase().includes(search) ||
+    String(employee.NUM_CTPTEMP_ID || "").toLowerCase().includes(search) ||
+    String(employee.EMP_AREA || "").toLowerCase().includes(search) ||
+    String(employee.VAR_CTPTSUPERVISOR_NAME || "")
+      .toLowerCase()
+      .includes(search)
+  );
+});
 
 const fetchSupervisors = async () => {
   try {
@@ -251,26 +266,64 @@ const handleOpenAddModal = () => {
     <Layout>
       <div className="panel">
         {/* HEADER */}
-        <div className="panel-header d-flex justify-content-between align-items-center flex-wrap gap-3">
-          <div>
-            <h2 className="h5 mb-1 section-title">
-              <i className="bi bi-people me-2" aria-hidden="true"></i>
-              <span>Employee List ({employees.length})</span>
-            </h2>
-            <p className="text-muted mb-0">
-              View and manage employee details
-            </p>
-          </div>
+        {/* HEADER */}
+<div className="panel-header employee-header">
+  <div className="row align-items-center g-3">
 
+    {/* TITLE */}
+    <div className="col-12 col-lg-auto">
+      <h2 className="h5 mb-1 section-title">
+        <i className="bi bi-people me-2" aria-hidden="true"></i>
+        Employee List ({filteredEmployees.length})
+      </h2>
+
+      <p className="text-muted mb-0">
+        View and manage employee details
+      </p>
+    </div>
+
+    {/* SEARCH FIELD */}
+    <div className="col-12 col-md">
+      <div className="input-group flex-nowrap employee-search-group">
+        <span className="input-group-text bg-white">
+          <i className="bi bi-search"></i>
+        </span>
+
+        <input
+          type="text"
+          className="form-control"
+          placeholder="Search by employee, ID, area or supervisor..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+
+        {searchTerm && (
           <button
             type="button"
-            className="btn btn-primary"
-            onClick={handleOpenAddModal}
+            className="btn btn-outline-secondary"
+            onClick={() => setSearchTerm("")}
+            title="Clear search"
           >
-            <i className="bi bi-plus-lg me-2"></i>
-            Add Employee
+            <i className="bi bi-x-lg"></i>
           </button>
-        </div>
+        )}
+      </div>
+    </div>
+
+    {/* ADD EMPLOYEE BUTTON */}
+    <div className="col-12 col-md-auto">
+      <button
+        type="button"
+        className="btn btn-primary w-100"
+        onClick={handleOpenAddModal}
+      >
+        <i className="bi bi-plus-lg me-2"></i>
+        Add Employee
+      </button>
+    </div>
+
+  </div>
+</div>
 
         {/* ERROR */}
         {error && (
@@ -295,8 +348,8 @@ const handleOpenAddModal = () => {
           </thead>
 
            <tbody>
-  {employees.length > 0 ? (
-    employees.map((employee, index) => (
+  {filteredEmployees.length > 0 ? (
+    filteredEmployees.map((employee, index) => (
       <tr key={employee.NUM_CTPTEMP_ID || index}>
         <td>
           <strong>{index + 1}</strong>
@@ -341,7 +394,9 @@ const handleOpenAddModal = () => {
             style={{ fontSize: "2rem" }}
           ></i>
           <div className="mt-2">
-            No employee records found
+           {searchTerm
+  ? "No matching employee records found"
+  : "No employee records found"}
           </div>
         </div>
       </td>

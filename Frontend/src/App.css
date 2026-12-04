@@ -1095,3 +1095,98 @@ body {
   padding-left: 15px;
   font-size: 14px;
 }
+
+/* =================================
+   EMPLOYEE HEADER RESPONSIVE
+================================= */
+
+.employee-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+/* TITLE */
+.employee-toolbar-title {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* SEARCH */
+.employee-toolbar-search {
+  flex: 1 1 280px;
+  max-width: 450px;
+  min-width: 0;
+}
+
+.employee-toolbar-search .input-group {
+  width: 100%;
+}
+
+.employee-toolbar-search .form-control {
+  min-width: 0;
+}
+
+/* ACTION */
+.employee-toolbar-action {
+  flex: 0 0 auto;
+}
+
+/* =================================
+   TABLET RESPONSIVE
+================================= */
+
+@media (max-width: 991px) {
+  .employee-toolbar {
+    gap: 12px;
+  }
+
+  .employee-toolbar-title {
+    flex: 1 1 100%;
+  }
+
+  .employee-toolbar-search {
+    flex: 1 1 250px;
+    max-width: none;
+  }
+}
+
+/* =================================
+   MOBILE RESPONSIVE
+================================= */
+
+@media (max-width: 576px) {
+  .employee-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .employee-toolbar-title,
+  .employee-toolbar-search,
+  .employee-toolbar-action {
+    width: 100%;
+    max-width: 100%;
+    flex: 0 0 100%;
+  }
+
+  .employee-toolbar-title h2 {
+    font-size: 17px;
+  }
+
+  .employee-toolbar-title p {
+    font-size: 13px;
+  }
+
+  .employee-toolbar-search .form-control {
+    font-size: 13px;
+  }
+
+  .employee-toolbar-action .btn {
+    width: 100%;
+  }
+}

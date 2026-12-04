@@ -80,6 +80,8 @@ const SanitaryInspectorList = () => {
   const [modalTitle, setModalTitle] = useState("");
   const [modalMessage, setModalMessage] = useState("");
 
+  const [searchTerm, setSearchTerm] = useState("");
+
  const {
   register,
   handleSubmit,
@@ -129,6 +131,24 @@ const SanitaryInspectorList = () => {
       setError(err?.message || "Failed to fetch sanitary inspector list");
     }
   };
+
+  const filteredInspectors = inspectors.filter((inspector) => {
+  const search = searchTerm.trim().toLowerCase();
+
+  return (
+    String(inspector.VAR_CTPTSANITINSPCTOR_NAME || "")
+      .toLowerCase()
+      .includes(search) ||
+
+    String(inspector.VAR_CTPTSANITINSPCTOR_ID || "")
+      .toLowerCase()
+      .includes(search) ||
+
+    String(inspector.NUM_CTPTSANITINSPCTOR_MOBNO || "")
+      .toLowerCase()
+      .includes(search)
+  );
+});
 
   const fetchPrabhags = async () => {
     try {
@@ -300,26 +320,67 @@ const handleCloseFormModal = () => {
     <Layout>
       <div className="panel">
         {/* HEADER */}
-        <div className="panel-header d-flex justify-content-between align-items-center flex-wrap gap-3">
-          <div>
-            <h2 className="h5 mb-1 section-title">
-              <i className="bi bi-person-badge me-2" aria-hidden="true"></i>
-              <span>Sanitary Inspector List ({inspectors.length})</span>
-            </h2>
-            <p className="text-muted mb-0">
-              View and manage sanitary inspector details
-            </p>
-          </div>
+      {/* RESPONSIVE HEADER */}
+<div className="panel-header inspector-header">
+  <div className="row align-items-center g-3">
 
+    {/* TITLE */}
+    <div className="col-12 col-lg-auto">
+      <h2 className="h5 mb-1 section-title">
+        <i className="bi bi-person-badge me-2" aria-hidden="true"></i>
+        Sanitary Inspector List ({filteredInspectors.length})
+      </h2>
+
+      <p className="text-muted mb-0">
+        View and manage sanitary inspector details
+      </p>
+    </div>
+
+    {/* SEARCH FIELD */}
+    <div className="col-12 col-md">
+      <div className="input-group flex-nowrap inspector-search-group">
+        <span className="input-group-text bg-white">
+          <i className="bi bi-search"></i>
+        </span>
+
+        <input
+          type="text"
+          className="form-control"
+          placeholder="Search by name, user ID or mobile number..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+
+        {searchTerm && (
           <button
             type="button"
-            className="btn btn-primary"
-            onClick={handleOpenAddModal}
+            className="btn btn-outline-secondary"
+            onClick={() => setSearchTerm("")}
+            title="Clear search"
           >
-            <i className="bi bi-plus-lg me-2"></i>
-            Add Sanitary Inspector
+            <i className="bi bi-x-lg"></i>
           </button>
-        </div>
+        )}
+      </div>
+    </div>
+
+    {/* ADD INSPECTOR BUTTON */}
+    <div className="col-12 col-md-auto">
+      <button
+        type="button"
+        className="btn btn-primary w-100"
+        onClick={handleOpenAddModal}
+      >
+        <i className="bi bi-plus-lg me-2"></i>
+        Add Sanitary Inspector
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+        
 
         {/* ERROR */}
         {error && (
@@ -345,8 +406,8 @@ const handleCloseFormModal = () => {
     </thead>
 
     <tbody>
-      {inspectors.length > 0 ? (
-        inspectors.map((inspector, index) => (
+      {filteredInspectors.length > 0 ? (
+        filteredInspectors.map((inspector, index) => (
           <tr key={inspector.NUM_CTPTSANITINSPCTOR_IID || index}>
             <td>
               <strong>{index + 1}</strong>
@@ -408,8 +469,10 @@ const handleCloseFormModal = () => {
                 style={{ fontSize: "2rem" }}
               ></i>
               <div className="mt-2">
-                No sanitary inspector records found
-              </div>
+  {searchTerm
+    ? "No matching sanitary inspector records found"
+    : "No sanitary inspector records found"}
+</div>
             </div>
           </td>
         </tr>
